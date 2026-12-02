@@ -20,7 +20,6 @@
     "eval:voice": "node --no-warnings --env-file-if-exists=.env.local scripts/eval-voice.mjs"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.0.2",
     "@radix-ui/react-avatar": "^1.1.10",
     "@radix-ui/react-checkbox": "^1.3.3",
     "@radix-ui/react-dialog": "^1.1.15",
@@ -46,6 +45,7 @@
     "lucide-react": "^0.546.0",
     "next": "^15.5.28",
     "next-mdx-remote": "^6.0.0",
+    "pg": "^8.23.1",
     "posthog-js": "^1.279.3",
     "qrcode": "^1.5.4",
     "react": "19.1.0",
@@ -68,6 +68,7 @@
     "@types/file-saver": "^2.0.7",
     "@types/jest": "^30.0.0",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
