@@ -6,7 +6,7 @@ function createDb() {
   const url = process.env.DATABASE_URL
   if (!url) throw new Error('DATABASE_URL environment variable is not set')
   // Small pool: each serverless instance holds its own.
-  const pool = new Pool({ connectionString: url, max: 5 })
+  const pool = new Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 10_000 })
   // An idle connection the server drops emits "error" on the pool; with no
   // listener Node treats it as an uncaught exception and kills the process.
   pool.on('error', (error) => {
