@@ -60,12 +60,15 @@ export default function AboutPage() {
             <h2>Who makes it</h2>
             <p>
               I&apos;m Corey Haines. I run Conversion Factory, a marketing agency for B2B SaaS companies, and I write
-              Swipe Files, a newsletter where I break down real-world marketing strategies. I build software products
-              on the side because I can&apos;t help myself.
+              Swipe Files, a newsletter where I break down real-world marketing strategies. I also build software
+              products on the side because I can&apos;t help myself, and Invoice Command is one of them. You can read
+              more about me at <a href="https://corey.co/">corey.co</a>, along with{' '}
+              <a href="https://corey.co/projects">everything I&apos;ve built</a>.
             </p>
             <p>
-              You can read more about me at <a href="https://corey.co/">corey.co</a> or see{' '}
-              <a href="https://corey.co/projects">everything I&apos;m building</a>.
+              I&apos;ve spent my whole career in SaaS, first as a marketer inside SaaS companies and now helping them
+              grow through Conversion Factory, so the software I build is for the kind of teams I&apos;ve always worked
+              with.
             </p>
 
             <h2>Why I built it</h2>
