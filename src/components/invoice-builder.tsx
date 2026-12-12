@@ -6,6 +6,7 @@ import { InvoicePreview } from './invoice-preview'
 import { InvoiceForm } from './invoice-form'
 import { InvoiceStyleDropdown } from './invoice-style-dropdown'
 import { Navigation } from './navigation'
+import { SiteFamilyLinks } from './site-family-links'
 import { Card } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { Mic, FileDown, Zap, Shield } from 'lucide-react'
@@ -272,6 +273,7 @@ export function InvoiceBuilder({ title, description, children }: InvoiceBuilderP
           <Link href="/privacy" className="hover:text-primary">Privacy Policy</Link>
           <Link href="/terms" className="hover:text-primary">Terms of Service</Link>
         </nav>
+        <SiteFamilyLinks />
         <div className="text-sm text-muted-foreground text-center" suppressHydrationWarning>
           © {new Date().getFullYear()} Swipe Files LLC. All rights reserved.
         </div>
