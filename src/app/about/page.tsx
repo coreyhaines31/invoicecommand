@@ -81,13 +81,6 @@ export default function AboutPage() {
               API for anyone who&apos;d rather script it. It&apos;s open source, so you can self-host it too.
             </p>
 
-            <h2>The name</h2>
-            <p>
-              A command is an instruction you give and expect to be carried out. That&apos;s how Invoice Command works:
-              say &quot;change client name to ABC Company&quot; in voice mode, or send a request from the CLI or an AI
-              agent, and the invoice gets built for you.
-            </p>
-
             <h2>More software by Corey</h2>
             <ul>
               {RELATED.map((item) => (
