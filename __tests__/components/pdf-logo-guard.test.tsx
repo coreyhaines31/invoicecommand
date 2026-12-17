@@ -68,6 +68,13 @@ describe('logo guard', () => {
     expect(isInlineLogo(undefined)).toBe(false)
   })
 
+  it('includes the inline company logo in the exported invoice', () => {
+    imageSources.length = 0
+    const senderLogo = 'data:image/png;base64,iVBORw0KGgo='
+    render(<InvoicePDF invoice={{ ...invoice, senderLogo }} />)
+    expect(imageSources).toContain(senderLogo)
+  })
+
   it('never hands a remote logo URL to the PDF renderer', () => {
     imageSources.length = 0
     const { container } = render(

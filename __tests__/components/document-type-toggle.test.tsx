@@ -35,7 +35,8 @@ describe('DocumentTypeToggle', () => {
     render(<DocumentTypeToggle />)
 
     const invoiceButton = screen.getByRole('button', { name: /invoice/i })
-    expect(invoiceButton).toHaveClass('bg-background')
+    expect(invoiceButton).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Estimate' })).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('should highlight estimate when estimate is selected', () => {
@@ -44,7 +45,8 @@ describe('DocumentTypeToggle', () => {
     render(<DocumentTypeToggle />)
 
     const estimateButton = screen.getByRole('button', { name: /estimate/i })
-    expect(estimateButton).toHaveClass('bg-background')
+    expect(estimateButton).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Invoice' })).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('should call updateDocumentType when switching to estimate', async () => {

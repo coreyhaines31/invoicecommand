@@ -2,10 +2,12 @@
 
 import { useInvoiceStore } from '@/stores/invoice-store'
 import { formatDateOnly } from '@/lib/date-only'
+import { hasLineItemContent } from '@/lib/invoice-totals'
 import { Separator } from '@/components/ui/separator'
 
 export function InvoicePreviewModern() {
   const invoice = useInvoiceStore()
+  const items = invoice.items.filter(hasLineItemContent)
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
@@ -15,8 +17,7 @@ export function InvoicePreviewModern() {
   }
 
   const formatDate = (dateString: string) => {
-    // Use user's locale for date formatting
-    return formatDateOnly(dateString, undefined, {
+    return formatDateOnly(dateString, 'en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -24,26 +25,21 @@ export function InvoicePreviewModern() {
   }
 
   return (
-    <div className="bg-white text-black p-8 rounded-lg shadow-sm border border-border min-h-[800px] max-w-2xl mx-auto">
+    <div className="bg-white text-black p-4 sm:p-8 rounded-lg border border-t-4 border-t-primary min-h-[min(125vw,800px)] max-w-2xl mx-auto wrap-anywhere [--foreground:#0f172a] [--muted-foreground:#526277] [--primary:#15803d] [--border:#e2e8f0]">
       {/* Header */}
-      <div className="flex justify-between items-start mb-8">
+      <div className="flex justify-between items-start gap-2 mb-6 border-b pb-5">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-bold text-primary mb-2">
+            <h2 className="text-xl sm:text-3xl font-bold text-primary mb-2">
               {invoice.documentType === 'estimate' ? 'ESTIMATE' : 'INVOICE'}
-            </h1>
-            {invoice.documentType === 'estimate' && (
-              <span className="px-3 py-1 bg-primary/10 text-primary text-xs font-semibold rounded-full">
-                QUOTE
-              </span>
-            )}
+            </h2>
           </div>
           <div className="text-muted-foreground">
             <div className="font-mono text-sm">#{invoice.invoiceNumber}</div>
           </div>
         </div>
         <div className="text-right">
-          <div className="text-2xl font-bold text-primary mb-1">
+          <div className="text-xl sm:text-2xl font-bold text-primary mb-1">
             {formatCurrency(invoice.total)}
           </div>
           <div className="text-sm text-muted-foreground">
@@ -56,7 +52,7 @@ export function InvoicePreviewModern() {
       </div>
 
       {/* Sender & Recipient */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+      <div className="grid grid-cols-2 gap-4 mb-6">
         {/* From */}
         <div>
           <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
@@ -120,7 +116,7 @@ export function InvoicePreviewModern() {
       </div>
 
       {/* Invoice Details */}
-      <div className="grid grid-cols-2 gap-4 mb-8">
+      <div className="grid grid-cols-2 gap-4 mb-6">
         <div>
           <div className="text-sm font-semibold text-muted-foreground mb-1">
             {invoice.documentType === 'estimate' ? 'Estimate Date' : 'Invoice Date'}
@@ -135,36 +131,30 @@ export function InvoicePreviewModern() {
         )}
       </div>
 
-      <Separator className="mb-6" />
-
       {/* Line Items */}
-      <div className="mb-8">
-        <div className="grid grid-cols-12 gap-2 mb-4 pb-2 border-b border-border text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-          <div className="col-span-6">Description</div>
-          <div className="col-span-2 text-center">Qty</div>
-          <div className="col-span-2 text-right">Rate</div>
-          <div className="col-span-2 text-right">Amount</div>
-        </div>
-
-        <div className="space-y-3">
-          {invoice.items.map((item, index) => (
-            <div key={index} className="grid grid-cols-12 gap-2 text-sm">
-              <div className="col-span-6">
-                {item.description || 'Description'}
-              </div>
-              <div className="col-span-2 text-center font-mono">
-                {item.quantity}
-              </div>
-              <div className="col-span-2 text-right font-mono">
-                {formatCurrency(Number(item.price))}
-              </div>
-              <div className="col-span-2 text-right font-mono font-semibold">
-                {formatCurrency(Number(item.quantity) * Number(item.price))}
-              </div>
-            </div>
+      <table className="mb-6 w-full text-right text-xs sm:text-sm tabular-nums [&_th]:p-1.5 [&_td]:p-1.5 sm:[&_td]:py-3">
+        <thead className="bg-slate-100 text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wide">
+          <tr>
+            <th className="text-left">Description</th>
+            <th>Qty</th>
+            <th>Rate</th>
+            <th>Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.length === 0 && (
+            <tr><td colSpan={4} className="border-b text-left text-muted-foreground">Add a line item to see it here.</td></tr>
+          )}
+          {items.map((item, index) => (
+            <tr key={index} className="border-b">
+              <td className="text-left">{item.description || 'Description'}</td>
+              <td>{item.quantity}</td>
+              <td>{formatCurrency(Number(item.price))}</td>
+              <td className="font-semibold">{formatCurrency(Number(item.quantity) * Number(item.price))}</td>
+            </tr>
           ))}
-        </div>
-      </div>
+        </tbody>
+      </table>
 
       {/* Totals */}
       <div className="flex justify-end mb-8">
