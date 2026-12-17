@@ -133,6 +133,12 @@ export default function RootLayout({
           "@type": "ImageObject",
           "url": "https://invoicecommand.com/icon-512.png"
         },
+        "founder": {
+          "@type": "Person",
+          "@id": "https://corey.co/#person",
+          "name": "Corey Haines",
+          "url": "https://corey.co/"
+        },
         "sameAs": []
       },
       {
