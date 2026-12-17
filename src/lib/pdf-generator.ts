@@ -137,11 +137,11 @@ export function validateInvoiceForPDF(invoice: InvoiceData): {
   const errors: string[] = []
 
   // Check required fields
-  if (!invoice.senderName?.trim()) {
+  if (!invoice.senderName?.trim() && !invoice.clientName?.trim()) {
+    errors.push('Enter your business name and client name')
+  } else if (!invoice.senderName?.trim()) {
     errors.push('Business name is required')
-  }
-
-  if (!invoice.clientName?.trim()) {
+  } else if (!invoice.clientName?.trim()) {
     errors.push('Client name is required')
   }
 
@@ -163,12 +163,9 @@ export function validateInvoiceForPDF(invoice: InvoiceData): {
   )
 
   if (validItems.length === 0) {
-    errors.push('At least one line item with description, quantity, and price is required')
-  }
-
-  // Check if total is greater than 0
-  if (invoice.total <= 0) {
-    errors.push('Invoice total must be greater than $0.00')
+    errors.push('Add a description, quantity and rate for at least one item')
+  } else if (invoice.total <= 0) {
+    errors.push('The total must be greater than zero')
   }
 
   return {

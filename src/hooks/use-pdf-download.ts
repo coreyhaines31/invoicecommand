@@ -16,17 +16,15 @@ export function usePDFDownload(): UsePDFDownloadReturn {
   const { trackPdfDownload } = useAnalytics()
 
   const downloadPDF = async (invoice: InvoiceData) => {
+    const validation = validateInvoiceForPDF(invoice)
+    if (!validation.isValid) {
+      setError(validation.errors.join('. '))
+      return
+    }
+
     setError(null)
     setIsGenerating(true)
-
     try {
-      // Validate the invoice data first
-      const validation = validateInvoiceForPDF(invoice)
-
-      if (!validation.isValid) {
-        throw new Error(validation.errors.join(', '))
-      }
-
       // Generate and download the PDF
       await downloadInvoicePDF(invoice)
 
