@@ -1,3 +1,10 @@
+import type { InvoiceItem } from '@/types/database'
+
+// A newly added editor row already has quantity 1, even before any work is entered.
+export function hasLineItemContent(item: InvoiceItem) {
+  return Boolean(item.description?.trim() || Number(item.price))
+}
+
 type TotalsInput = {
   items: Array<{ quantity: number | string; price: number | string }>
   taxRate: number
