@@ -4,18 +4,31 @@
  */
 
 import { isValidExpirationDate, validateExpirationDate, getDefaultExpirationDate } from '@/lib/utils'
+import { toDateOnlyString } from '@/lib/date-only'
 
 describe('Date Validation Utilities', () => {
+  // Expiration dates are local calendar days (an <input type="date"> value), so
+  // build them with toDateOnlyString, never toISOString (the UTC day). The clock
+  // is pinned to 10:30pm Pacific on Dec 16, when UTC is already Dec 17, so a
+  // test that mixes the two fails every run instead of only in the evening.
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date('2026-12-17T06:30:00.000Z') })
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
   describe('isValidExpirationDate', () => {
     it('should return true for today', () => {
-      const today = new Date().toISOString().split('T')[0]
+      const today = toDateOnlyString(new Date())
       expect(isValidExpirationDate(today)).toBe(true)
     })
 
     it('should return true for future dates', () => {
       const tomorrow = new Date()
       tomorrow.setDate(tomorrow.getDate() + 1)
-      const tomorrowString = tomorrow.toISOString().split('T')[0]
+      const tomorrowString = toDateOnlyString(tomorrow)
 
       expect(isValidExpirationDate(tomorrowString)).toBe(true)
     })
@@ -23,7 +36,7 @@ describe('Date Validation Utilities', () => {
     it('should return false for past dates', () => {
       const yesterday = new Date()
       yesterday.setDate(yesterday.getDate() - 1)
-      const yesterdayString = yesterday.toISOString().split('T')[0]
+      const yesterdayString = toDateOnlyString(yesterday)
 
       expect(isValidExpirationDate(yesterdayString)).toBe(false)
     })
@@ -39,7 +52,7 @@ describe('Date Validation Utilities', () => {
 
   describe('validateExpirationDate', () => {
     it('should return valid for today', () => {
-      const today = new Date().toISOString().split('T')[0]
+      const today = toDateOnlyString(new Date())
       const result = validateExpirationDate(today)
 
       expect(result.valid).toBe(true)
@@ -49,7 +62,7 @@ describe('Date Validation Utilities', () => {
     it('should return valid for future dates within one year', () => {
       const futureDate = new Date()
       futureDate.setDate(futureDate.getDate() + 30)
-      const futureDateString = futureDate.toISOString().split('T')[0]
+      const futureDateString = toDateOnlyString(futureDate)
 
       const result = validateExpirationDate(futureDateString)
 
@@ -60,7 +73,7 @@ describe('Date Validation Utilities', () => {
     it('should return error for past dates', () => {
       const yesterday = new Date()
       yesterday.setDate(yesterday.getDate() - 1)
-      const yesterdayString = yesterday.toISOString().split('T')[0]
+      const yesterdayString = toDateOnlyString(yesterday)
 
       const result = validateExpirationDate(yesterdayString)
 
@@ -85,7 +98,7 @@ describe('Date Validation Utilities', () => {
     it('should return error for dates more than one year in the future', () => {
       const farFuture = new Date()
       farFuture.setFullYear(farFuture.getFullYear() + 2)
-      const farFutureString = farFuture.toISOString().split('T')[0]
+      const farFutureString = toDateOnlyString(farFuture)
 
       const result = validateExpirationDate(farFutureString)
 
@@ -96,7 +109,7 @@ describe('Date Validation Utilities', () => {
     it('should accept dates exactly one year from now', () => {
       const oneYearFromNow = new Date()
       oneYearFromNow.setFullYear(oneYearFromNow.getFullYear() + 1)
-      const oneYearFromNowString = oneYearFromNow.toISOString().split('T')[0]
+      const oneYearFromNowString = toDateOnlyString(oneYearFromNow)
 
       const result = validateExpirationDate(oneYearFromNowString)
 

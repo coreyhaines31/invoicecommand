@@ -4,6 +4,13 @@
  */
 
 import { cn, getDefaultExpirationDate, isValidExpirationDate, validateExpirationDate } from '@/lib/utils'
+import { toDateOnlyString } from '@/lib/date-only'
+
+// Expiration dates are local calendar days (an <input type="date"> value), so the
+// tests below build them with toDateOnlyString, never toISOString (the UTC day).
+// They pin the clock to 10:30pm Pacific on Dec 16, when UTC is already Dec 17, so
+// a test that mixes the two fails every run instead of only in the evening.
+const NOW = new Date('2026-12-17T06:30:00.000Z')
 
 describe('cn utility', () => {
   describe('Basic Functionality', () => {
@@ -375,44 +382,52 @@ describe('getDefaultExpirationDate', () => {
 })
 
 describe('isValidExpirationDate', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: NOW })
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
   describe('Valid Dates', () => {
     it('should return true for today', () => {
-      const today = new Date().toISOString().split('T')[0]
+      const today = toDateOnlyString(new Date())
       expect(isValidExpirationDate(today)).toBe(true)
     })
 
     it('should return true for future dates', () => {
       const future = new Date()
       future.setDate(future.getDate() + 30)
-      const futureDate = future.toISOString().split('T')[0]
+      const futureDate = toDateOnlyString(future)
       expect(isValidExpirationDate(futureDate)).toBe(true)
     })
 
     it('should return true for 1 day from now', () => {
       const tomorrow = new Date()
       tomorrow.setDate(tomorrow.getDate() + 1)
-      const tomorrowDate = tomorrow.toISOString().split('T')[0]
+      const tomorrowDate = toDateOnlyString(tomorrow)
       expect(isValidExpirationDate(tomorrowDate)).toBe(true)
     })
 
     it('should return true for 7 days from now', () => {
       const nextWeek = new Date()
       nextWeek.setDate(nextWeek.getDate() + 7)
-      const nextWeekDate = nextWeek.toISOString().split('T')[0]
+      const nextWeekDate = toDateOnlyString(nextWeek)
       expect(isValidExpirationDate(nextWeekDate)).toBe(true)
     })
 
     it('should return true for 90 days from now', () => {
       const future = new Date()
       future.setDate(future.getDate() + 90)
-      const futureDate = future.toISOString().split('T')[0]
+      const futureDate = toDateOnlyString(future)
       expect(isValidExpirationDate(futureDate)).toBe(true)
     })
 
     it('should return true for dates far in the future', () => {
       const farFuture = new Date()
       farFuture.setFullYear(farFuture.getFullYear() + 2)
-      const farFutureDate = farFuture.toISOString().split('T')[0]
+      const farFutureDate = toDateOnlyString(farFuture)
       expect(isValidExpirationDate(farFutureDate)).toBe(true)
     })
   })
@@ -421,14 +436,14 @@ describe('isValidExpirationDate', () => {
     it('should return false for past dates', () => {
       const yesterday = new Date()
       yesterday.setDate(yesterday.getDate() - 1)
-      const yesterdayDate = yesterday.toISOString().split('T')[0]
+      const yesterdayDate = toDateOnlyString(yesterday)
       expect(isValidExpirationDate(yesterdayDate)).toBe(false)
     })
 
     it('should return false for 7 days ago', () => {
       const lastWeek = new Date()
       lastWeek.setDate(lastWeek.getDate() - 7)
-      const lastWeekDate = lastWeek.toISOString().split('T')[0]
+      const lastWeekDate = toDateOnlyString(lastWeek)
       expect(isValidExpirationDate(lastWeekDate)).toBe(false)
     })
 
@@ -465,26 +480,17 @@ describe('isValidExpirationDate', () => {
     })
 
     it('should handle single-digit months correctly', () => {
-      const date = new Date(2025, 0, 15) // January 15, 2025
-      if (date > new Date()) {
-        expect(isValidExpirationDate('2025-01-15')).toBe(true)
-      }
+      expect(isValidExpirationDate('2027-01-05')).toBe(true)
     })
 
     it('should handle single-digit days correctly', () => {
-      const date = new Date(2025, 11, 5) // December 5, 2025
-      if (date > new Date()) {
-        expect(isValidExpirationDate('2025-12-05')).toBe(true)
-      }
+      expect(isValidExpirationDate('2027-12-05')).toBe(true)
     })
   })
 
   describe('Edge Cases', () => {
     it('should handle leap year dates', () => {
-      const leapDay = new Date(2028, 1, 29) // Feb 29, 2028
-      if (leapDay > new Date()) {
-        expect(isValidExpirationDate('2028-02-29')).toBe(true)
-      }
+      expect(isValidExpirationDate('2028-02-29')).toBe(true)
     })
 
     it('should handle invalid leap year date', () => {
@@ -498,24 +504,31 @@ describe('isValidExpirationDate', () => {
       const endOfMonth = new Date()
       endOfMonth.setMonth(endOfMonth.getMonth() + 1)
       endOfMonth.setDate(0) // Last day of current month
-      const formatted = endOfMonth.toISOString().split('T')[0]
-      if (endOfMonth >= new Date()) {
-        expect(isValidExpirationDate(formatted)).toBe(true)
-      }
+      const formatted = toDateOnlyString(endOfMonth)
+      expect(formatted).toBe('2026-12-31')
+      expect(isValidExpirationDate(formatted)).toBe(true)
     })
 
     it('should handle year boundaries correctly', () => {
       const nextYear = new Date(new Date().getFullYear() + 1, 0, 1)
-      const formatted = nextYear.toISOString().split('T')[0]
+      const formatted = toDateOnlyString(nextYear)
       expect(isValidExpirationDate(formatted)).toBe(true)
     })
   })
 })
 
 describe('validateExpirationDate', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: NOW })
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
   describe('Valid Scenarios', () => {
     it('should return valid for today', () => {
-      const today = new Date().toISOString().split('T')[0]
+      const today = toDateOnlyString(new Date())
       const result = validateExpirationDate(today)
       expect(result.valid).toBe(true)
       expect(result.error).toBeUndefined()
@@ -524,7 +537,7 @@ describe('validateExpirationDate', () => {
     it('should return valid for future dates within one year', () => {
       const future = new Date()
       future.setDate(future.getDate() + 90)
-      const futureDate = future.toISOString().split('T')[0]
+      const futureDate = toDateOnlyString(future)
       const result = validateExpirationDate(futureDate)
       expect(result.valid).toBe(true)
       expect(result.error).toBeUndefined()
@@ -533,7 +546,7 @@ describe('validateExpirationDate', () => {
     it('should return valid for 30 days from now', () => {
       const future = new Date()
       future.setDate(future.getDate() + 30)
-      const futureDate = future.toISOString().split('T')[0]
+      const futureDate = toDateOnlyString(future)
       const result = validateExpirationDate(futureDate)
       expect(result.valid).toBe(true)
     })
@@ -541,7 +554,7 @@ describe('validateExpirationDate', () => {
     it('should return valid for exactly one year from now', () => {
       const oneYear = new Date()
       oneYear.setFullYear(oneYear.getFullYear() + 1)
-      const oneYearDate = oneYear.toISOString().split('T')[0]
+      const oneYearDate = toDateOnlyString(oneYear)
       const result = validateExpirationDate(oneYearDate)
       expect(result.valid).toBe(true)
     })
@@ -549,7 +562,7 @@ describe('validateExpirationDate', () => {
     it('should return valid for 364 days from now', () => {
       const almostOneYear = new Date()
       almostOneYear.setDate(almostOneYear.getDate() + 364)
-      const date = almostOneYear.toISOString().split('T')[0]
+      const date = toDateOnlyString(almostOneYear)
       const result = validateExpirationDate(date)
       expect(result.valid).toBe(true)
     })
@@ -565,7 +578,7 @@ describe('validateExpirationDate', () => {
     it('should return error for past dates', () => {
       const yesterday = new Date()
       yesterday.setDate(yesterday.getDate() - 1)
-      const yesterdayDate = yesterday.toISOString().split('T')[0]
+      const yesterdayDate = toDateOnlyString(yesterday)
       const result = validateExpirationDate(yesterdayDate)
       expect(result.valid).toBe(false)
       expect(result.error).toBe('Expiration date must be today or in the future')
@@ -574,7 +587,7 @@ describe('validateExpirationDate', () => {
     it('should return error for dates more than one year in the future', () => {
       const farFuture = new Date()
       farFuture.setFullYear(farFuture.getFullYear() + 2)
-      const farFutureDate = farFuture.toISOString().split('T')[0]
+      const farFutureDate = toDateOnlyString(farFuture)
       const result = validateExpirationDate(farFutureDate)
       expect(result.valid).toBe(false)
       expect(result.error).toBe('Expiration date should be within one year')
@@ -611,7 +624,7 @@ describe('validateExpirationDate', () => {
     it('should accept date exactly at one year boundary', () => {
       const oneYear = new Date()
       oneYear.setFullYear(oneYear.getFullYear() + 1)
-      const oneYearDate = oneYear.toISOString().split('T')[0]
+      const oneYearDate = toDateOnlyString(oneYear)
       const result = validateExpirationDate(oneYearDate)
       expect(result.valid).toBe(true)
     })
@@ -620,14 +633,14 @@ describe('validateExpirationDate', () => {
       const overOneYear = new Date()
       overOneYear.setFullYear(overOneYear.getFullYear() + 1)
       overOneYear.setDate(overOneYear.getDate() + 1)
-      const date = overOneYear.toISOString().split('T')[0]
+      const date = toDateOnlyString(overOneYear)
       const result = validateExpirationDate(date)
       expect(result.valid).toBe(false)
       expect(result.error).toBe('Expiration date should be within one year')
     })
 
     it('should handle today as boundary', () => {
-      const today = new Date().toISOString().split('T')[0]
+      const today = toDateOnlyString(new Date())
       const result = validateExpirationDate(today)
       expect(result.valid).toBe(true)
     })
@@ -635,15 +648,8 @@ describe('validateExpirationDate', () => {
 
   describe('Edge Cases', () => {
     it('should handle leap year dates within one year', () => {
-      const now = new Date()
-      const leapDay = new Date(2028, 1, 29) // Feb 29, 2028
-      const oneYearFromNow = new Date(now)
-      oneYearFromNow.setFullYear(oneYearFromNow.getFullYear() + 1)
-
-      if (leapDay > now && leapDay <= oneYearFromNow) {
-        const result = validateExpirationDate('2028-02-29')
-        expect(result.valid).toBe(true)
-      }
+      jest.setSystemTime(new Date(2027, 5, 1)) // June 1, 2027
+      expect(validateExpirationDate('2028-02-29').valid).toBe(true)
     })
 
     it('should handle invalid leap year date', () => {
@@ -658,23 +664,14 @@ describe('validateExpirationDate', () => {
       const nextMonth = new Date()
       nextMonth.setMonth(nextMonth.getMonth() + 1)
       nextMonth.setDate(0) // Last day of current month
-      const date = nextMonth.toISOString().split('T')[0]
-      if (nextMonth >= new Date()) {
-        const result = validateExpirationDate(date)
-        expect(result.valid).toBe(true)
-      }
+      const date = toDateOnlyString(nextMonth)
+      expect(date).toBe('2026-12-31')
+      expect(validateExpirationDate(date).valid).toBe(true)
     })
 
     it('should handle year transition dates', () => {
-      const now = new Date()
-      const nextYear = new Date(now.getFullYear() + 1, 0, 1)
-      const oneYearFromNow = new Date(now)
-      oneYearFromNow.setFullYear(now.getFullYear() + 1)
-
-      if (nextYear <= oneYearFromNow) {
-        const result = validateExpirationDate(nextYear.toISOString().split('T')[0])
-        expect(result.valid).toBe(true)
-      }
+      const nextYear = new Date(new Date().getFullYear() + 1, 0, 1)
+      expect(validateExpirationDate(toDateOnlyString(nextYear)).valid).toBe(true)
     })
   })
 
@@ -692,14 +689,14 @@ describe('validateExpirationDate', () => {
     it('should provide specific error for past date', () => {
       const past = new Date()
       past.setDate(past.getDate() - 10)
-      const result = validateExpirationDate(past.toISOString().split('T')[0])
+      const result = validateExpirationDate(toDateOnlyString(past))
       expect(result.error).toBe('Expiration date must be today or in the future')
     })
 
     it('should provide specific error for too far future', () => {
       const farFuture = new Date()
       farFuture.setFullYear(farFuture.getFullYear() + 3)
-      const result = validateExpirationDate(farFuture.toISOString().split('T')[0])
+      const result = validateExpirationDate(toDateOnlyString(farFuture))
       expect(result.error).toBe('Expiration date should be within one year')
     })
   })
