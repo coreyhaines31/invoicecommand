@@ -102,6 +102,7 @@
     },
     "@tailwindcss/typography": {
       "postcss-selector-parser": "^6.1.5"
-    }
+    },
+    "js-yaml@3": "^3.15.3"
   }
 }
