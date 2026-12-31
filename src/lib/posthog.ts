@@ -19,14 +19,18 @@ const getPostHogConfig = (): PostHogConfig => {
 
 let recordingEnabled = false
 let pausedForPath = false
+let initialized = false
 
+// Safe to call more than once (React StrictMode mounts effects twice): init and
+// the error listeners run only on the first call that has an API key.
 export function initPostHog() {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && !initialized && !posthog.__loaded) {
     const apiKey = process.env.NEXT_PUBLIC_POSTHOG_KEY
     const host = process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://app.posthog.com'
     const config = getPostHogConfig()
 
     if (apiKey) {
+      initialized = true
       recordingEnabled = config.enableSessionRecording
       pausedForPath = isSensitivePath(window.location.pathname)
       posthog.init(apiKey, {
@@ -97,6 +101,7 @@ export function initPostHog() {
 function setupErrorCapture() {
   // Capture unhandled JavaScript errors
   window.addEventListener('error', (event) => {
+    if (!posthog.__loaded) return
     posthog.capture('$exception', {
       error_message: event.message,
       error_source: event.filename,
@@ -110,6 +115,7 @@ function setupErrorCapture() {
 
   // Capture unhandled promise rejections
   window.addEventListener('unhandledrejection', (event) => {
+    if (!posthog.__loaded) return
     posthog.capture('$exception', {
       error_message: event.reason?.message || 'Unhandled Promise Rejection',
       error_stack: event.reason?.stack,
@@ -120,8 +126,12 @@ function setupErrorCapture() {
   })
 }
 
+// The helpers below do nothing until PostHog has loaded, for example when
+// NEXT_PUBLIC_POSTHOG_KEY is unset.
+
 // Manual error capture function
 export function captureError(error: Error, context?: Record<string, unknown>) {
+  if (!posthog.__loaded) return
   posthog.capture('$exception', {
     error_message: error.message,
     error_name: error.name,
@@ -146,10 +156,12 @@ export function syncSessionRecordingForPath(pathname: string) {
 
 // Session replay controls
 export function startSessionRecording() {
+  if (!posthog.__loaded) return
   posthog.startSessionRecording()
 }
 
 export function stopSessionRecording() {
+  if (!posthog.__loaded) return
   posthog.stopSessionRecording()
 }
 

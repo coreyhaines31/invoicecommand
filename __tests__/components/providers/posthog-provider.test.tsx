@@ -3,6 +3,7 @@
  * Tests PostHog initialization and page tracking
  */
 
+import { StrictMode } from 'react'
 import { render, waitFor } from '@testing-library/react'
 import { PostHogProvider } from '@/components/providers/posthog-provider'
 import { initPostHog, posthog, syncSessionRecordingForPath } from '@/lib/posthog'
@@ -18,14 +19,27 @@ jest.mock('next/navigation', () => ({
   }),
 }))
 
-// Mock PostHog
-jest.mock('@/lib/posthog', () => ({
-  initPostHog: jest.fn(),
-  syncSessionRecordingForPath: jest.fn(),
-  posthog: {
+// Mock posthog-js; the lib module is real apart from initPostHog, which by
+// default just marks PostHog loaded, as the real one does when a key is set.
+jest.mock('posthog-js', () => ({
+  __esModule: true,
+  default: {
+    init: jest.fn(),
+    register: jest.fn(),
     capture: jest.fn(),
+    startSessionRecording: jest.fn(),
+    stopSessionRecording: jest.fn(),
+    __loaded: false,
   },
 }))
+
+jest.mock('@/lib/posthog', () => ({
+  ...jest.requireActual('@/lib/posthog'),
+  initPostHog: jest.fn(),
+  syncSessionRecordingForPath: jest.fn(),
+}))
+
+const actualPostHogLib = jest.requireActual<typeof import('@/lib/posthog')>('@/lib/posthog')
 
 describe('PostHogProvider', () => {
   const originalWindow = global.window
@@ -34,6 +48,11 @@ describe('PostHogProvider', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    mockInitPostHog.mockImplementation(() => {
+      posthog.__loaded = true
+      return posthog
+    })
+    posthog.__loaded = false
 
     mockPathname.mockReturnValue('/dashboard')
     mockSearchParams.mockReturnValue('')
@@ -58,14 +77,13 @@ describe('PostHogProvider', () => {
       })
     })
 
-    it('should initialize PostHog only once', async () => {
-      const { rerender } = render(<PostHogProvider />)
+    it('initializes before capturing the first pageview', () => {
+      render(<PostHogProvider />)
 
-      rerender(<PostHogProvider />)
-
-      await waitFor(() => {
-        expect(mockInitPostHog).toHaveBeenCalledTimes(1)
-      })
+      expect(mockInitPostHog).toHaveBeenCalled()
+      expect(mockInitPostHog.mock.invocationCallOrder[0]).toBeLessThan(
+        mockPostHogCapture.mock.invocationCallOrder[0]
+      )
     })
 
     it('should render without errors', () => {
@@ -204,6 +222,25 @@ describe('PostHogProvider', () => {
     })
   })
 
+  describe('Without a PostHog key', () => {
+    beforeEach(() => {
+      // The real initPostHog leaves PostHog unloaded when the key is unset.
+      mockInitPostHog.mockImplementation(() => posthog)
+    })
+
+    it('does not capture pageviews or touch session recording', async () => {
+      const { rerender } = render(<PostHogProvider />)
+      mockPathname.mockReturnValue('/settings')
+      rerender(<PostHogProvider />)
+
+      await waitFor(() => {
+        expect(mockInitPostHog).toHaveBeenCalled()
+      })
+      expect(mockPostHogCapture).not.toHaveBeenCalled()
+      expect(syncSessionRecordingForPath).not.toHaveBeenCalled()
+    })
+  })
+
   describe('Edge Cases', () => {
     it('should handle null pathname', async () => {
       mockPathname.mockReturnValue(null)
@@ -269,5 +306,45 @@ describe('PostHogProvider', () => {
       })
       expect(syncSessionRecordingForPath).toHaveBeenCalledWith('/i/Ab3_dEf-GhIjKlMnOpQrStUvWxYz0123')
     })
+  })
+})
+
+describe('PostHogProvider with the real initPostHog under StrictMode', () => {
+  const originalEnv = process.env
+
+  afterEach(() => {
+    process.env = originalEnv
+    jest.restoreAllMocks()
+  })
+
+  it('initializes posthog-js and adds error listeners once', async () => {
+    process.env = { ...originalEnv, NEXT_PUBLIC_POSTHOG_KEY: 'phc_test' }
+    jest.clearAllMocks()
+    posthog.__loaded = false
+    jest.mocked(posthog.init).mockImplementation(() => {
+      posthog.__loaded = true
+      return posthog
+    })
+    jest.mocked(initPostHog).mockImplementation(actualPostHogLib.initPostHog)
+    mockPathname.mockReturnValue('/pricing')
+    mockSearchParams.mockReturnValue('')
+    const addListener = jest.spyOn(window, 'addEventListener')
+
+    render(
+      <StrictMode>
+        <PostHogProvider />
+      </StrictMode>
+    )
+
+    await waitFor(() => {
+      expect(posthog.capture).toHaveBeenCalledWith('$pageview', {
+        $current_url: expect.stringContaining('/pricing'),
+      })
+    })
+    expect(jest.mocked(initPostHog).mock.calls.length).toBeGreaterThan(1)
+    expect(posthog.init).toHaveBeenCalledTimes(1)
+    expect(posthog.register).toHaveBeenCalledTimes(1)
+    expect(addListener.mock.calls.filter(([type]) => type === 'error')).toHaveLength(1)
+    expect(addListener.mock.calls.filter(([type]) => type === 'unhandledrejection')).toHaveLength(1)
   })
 })
