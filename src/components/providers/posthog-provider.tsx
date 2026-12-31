@@ -10,7 +10,12 @@ function PostHogPageTracker() {
   const searchParams = useSearchParams()
 
   useEffect(() => {
-    if (pathname) {
+    // Idempotent, so StrictMode's second effect run and later route changes
+    // don't initialize again. Initializing here, not in a parent effect (which
+    // React runs after this one), lets the first pageview through.
+    initPostHog()
+    // Without NEXT_PUBLIC_POSTHOG_KEY PostHog never loads; send nothing.
+    if (pathname && posthog.__loaded) {
       syncSessionRecordingForPath(pathname)
       let url = window.origin + pathname
       if (searchParams.toString()) {
@@ -28,11 +33,6 @@ function PostHogPageTracker() {
 }
 
 export function PostHogProvider() {
-  useEffect(() => {
-    // Initialize PostHog
-    initPostHog()
-  }, [])
-
   return (
     <Suspense fallback={null}>
       <PostHogPageTracker />
