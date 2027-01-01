@@ -1,5 +1,5 @@
 diff --git a/node_modules/@better-auth/core/dist/env/env-impl.mjs b/node_modules/@better-auth/core/dist/env/env-impl.mjs
-index 86d581d..48c7b5c 100644
+index 86d581d..2274eb5 100644
 --- a/node_modules/@better-auth/core/dist/env/env-impl.mjs
 +++ b/node_modules/@better-auth/core/dist/env/env-impl.mjs
 @@ -1,7 +1,7 @@
@@ -11,12 +11,14 @@ index 86d581d..48c7b5c 100644
  const env = new Proxy(_envShim, {
  	get(_, prop) {
  		return _getEnv()[prop] ?? _envShim[prop];
-@@ -40,7 +40,7 @@ const isTest = () => nodeENV === "test" || toBoolean(env.TEST);
+@@ -40,8 +40,8 @@ const isTest = () => nodeENV === "test" || toBoolean(env.TEST);
  */
  function getEnvVar(key, fallback) {
  	if (typeof process !== "undefined" && process.env) return process.env[key] ?? fallback;
 -	if (isDeno()) return Deno.env.get(key) ?? fallback;
-+	if (isDeno() && typeof Deno.env?.get === "function") return Deno.env.get(key) ?? fallback;
- 	if (isBun()) return Bun.env[key] ?? fallback;
+-	if (isBun()) return Bun.env[key] ?? fallback;
++	if (typeof globalThis.Deno?.env?.get === "function") return globalThis.Deno.env.get(key) ?? fallback;
++	if (globalThis.Bun?.env) return globalThis.Bun.env[key] ?? fallback;
  	return fallback;
  }
+ /**
