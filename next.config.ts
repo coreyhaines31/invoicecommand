@@ -1,7 +1,29 @@
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+// patch-package edits packages in node_modules without changing their version,
+// and webpack's cache only notices a node_modules change when the version does.
+// A restored .next/cache would keep the unpatched code (#157), so tie the cache
+// to the contents of patches/.
+const patchesDir = path.join(process.cwd(), "patches");
+const patchesHash = createHash("sha256");
+if (existsSync(patchesDir)) {
+  for (const file of readdirSync(patchesDir).sort()) {
+    patchesHash.update(file).update(readFileSync(path.join(patchesDir, file)));
+  }
+}
+const patchesVersion = patchesHash.digest("hex").slice(0, 16);
 
 const nextConfig: NextConfig = {
+  webpack(config) {
+    if (config.cache?.type === "filesystem") {
+      config.cache.version = `${config.cache.version}|patches:${patchesVersion}`;
+    }
+    return config;
+  },
   // Expose the build commit SHA to the client bundle so the bottom-right
   // version badge can render it. Lets support quickly identify whether a
   // user is on a stale cached bundle vs. the current deploy.

@@ -1,0 +1,15 @@
+diff --git a/node_modules/@better-auth/core/dist/env/env-impl.mjs b/node_modules/@better-auth/core/dist/env/env-impl.mjs
+index 48c7b5c..2274eb5 100644
+--- a/node_modules/@better-auth/core/dist/env/env-impl.mjs
++++ b/node_modules/@better-auth/core/dist/env/env-impl.mjs
+@@ -40,8 +40,8 @@ const isTest = () => nodeENV === "test" || toBoolean(env.TEST);
+ */
+ function getEnvVar(key, fallback) {
+ 	if (typeof process !== "undefined" && process.env) return process.env[key] ?? fallback;
+-	if (isDeno() && typeof Deno.env?.get === "function") return Deno.env.get(key) ?? fallback;
+-	if (isBun()) return Bun.env[key] ?? fallback;
++	if (typeof globalThis.Deno?.env?.get === "function") return globalThis.Deno.env.get(key) ?? fallback;
++	if (globalThis.Bun?.env) return globalThis.Bun.env[key] ?? fallback;
+ 	return fallback;
+ }
+ /**
