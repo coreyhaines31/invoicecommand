@@ -145,7 +145,8 @@ describe('usePDFDownload', () => {
         await result.current.downloadPDF(mockInvoice)
       })
 
-      expect(result.current.error).toBe('Missing sender name, Missing client name')
+      expect(result.current.error).toBe('Missing sender name. Missing client name')
+      expect(downloadInvoicePDF).not.toHaveBeenCalled()
       expect(result.current.isGenerating).toBe(false)
 
       consoleError.mockRestore()

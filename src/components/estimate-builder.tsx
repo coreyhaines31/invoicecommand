@@ -1,12 +1,8 @@
 'use client'
 
 import { useEffect, type ReactNode } from 'react'
-import { InvoicePreview } from './invoice-preview'
-import { InvoiceForm } from './invoice-form'
-import { InvoiceStyleDropdown } from './invoice-style-dropdown'
+import { InvoiceWorkspace } from './invoice-workspace'
 import { Navigation } from './navigation'
-import { Card } from '@/components/ui/card'
-import { Separator } from '@/components/ui/separator'
 import { Button } from '@/components/ui/button'
 import { Mic, FileDown, Zap, Shield, ArrowRight } from 'lucide-react'
 import { useInvoiceInitialization } from '@/hooks/use-invoice-initialization'
@@ -83,53 +79,7 @@ export function EstimateBuilder({ title, description, children }: EstimateBuilde
         </div>
       </header>
 
-      {/* Main Layout: Left Panel (Form) + Right Panel (Preview) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:h-[calc(100vh-120px)]">
-        {/* Left Panel - Estimate Form */}
-        <div className="order-1 lg:order-1">
-          <Card className="bg-card border-border shadow-lg lg:h-full">
-            <div className="p-6 lg:h-full lg:flex lg:flex-col">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-semibold text-foreground">
-                  Estimate Editor
-                </h2>
-                <div className="text-sm text-muted-foreground">
-                  Fill in details
-                </div>
-              </div>
-              <Separator className="mb-6" />
-
-              <div className="lg:flex-1 lg:overflow-auto lg:max-h-[calc(100vh-250px)]">
-                <InvoiceForm />
-              </div>
-            </div>
-          </Card>
-        </div>
-
-        {/* Right Panel - Estimate Preview */}
-        <div className="order-2 lg:order-2">
-          <Card className="lg:sticky lg:top-8 bg-card border-border shadow-lg">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-semibold text-foreground">
-                  Estimate Preview
-                </h2>
-                <div className="flex items-center gap-4">
-                  <InvoiceStyleDropdown />
-                  <div className="text-sm text-muted-foreground">
-                    Live Preview
-                  </div>
-                </div>
-              </div>
-              <Separator className="mb-6" />
-
-              <div className="max-h-[calc(100vh-220px)] lg:max-h-[calc(100vh-250px)] overflow-auto" data-exclude>
-                <InvoicePreview />
-              </div>
-            </div>
-          </Card>
-        </div>
-      </div>
+      <InvoiceWorkspace />
 
       {children ?? (
         <section className="mt-20 space-y-12">

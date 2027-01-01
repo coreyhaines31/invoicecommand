@@ -14,7 +14,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { useUser } from '@/hooks/use-user'
 import { signOut } from '@/lib/auth-client'
 import Link from 'next/link'
-import { ArrowRight, User, Settings, CreditCard, LogOut, LayoutDashboard, HelpCircle, Key, Webhook } from 'lucide-react'
+import { ArrowRight, Settings, CreditCard, LogOut, LayoutDashboard, HelpCircle, Key, Webhook } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { SupportWidget } from './support-widget'
 
@@ -42,7 +42,7 @@ export function Navigation() {
             <span className="text-lg font-semibold text-foreground">Invoice Command</span>
           </div>
           <div className="flex items-center gap-4">
-            <div className="w-32 h-9 bg-muted rounded animate-pulse" />
+            <div className="w-16 sm:w-32 h-9 bg-muted rounded animate-pulse" />
           </div>
         </div>
       </nav>
@@ -51,14 +51,14 @@ export function Navigation() {
 
   return (
     <>
-    <nav className="mb-6">
+    <nav className="mb-4">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <Logo width={24} height={24} className="text-primary" />
-          <span className="text-lg font-semibold text-foreground">Invoice Command</span>
+          <span className="text-sm sm:text-lg font-semibold text-foreground">Invoice Command</span>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4 text-sm">
           {user ? (
             <>
               <Link href="/dashboard" className="hidden sm:inline-flex items-center gap-2 text-primary hover:text-primary/80 font-medium">
@@ -126,7 +126,7 @@ export function Navigation() {
             </>
           ) : (
             <>
-              <Link href="/invoice-templates" className="hidden md:inline-flex items-center gap-2 text-primary hover:text-primary/80 font-medium">
+              <Link href="/invoice-templates" className="hidden md:inline-flex items-center gap-2 hover:underline font-medium">
                 Browse 405+ Templates
                 <ArrowRight className="w-4 h-4" />
               </Link>
@@ -134,7 +134,8 @@ export function Navigation() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-muted-foreground hover:text-foreground gap-1.5"
+                aria-label="Help"
+                className="text-muted-foreground hover:text-foreground gap-1.5 max-sm:px-1"
                 onClick={() => setSupportOpen(true)}
               >
                 <HelpCircle className="w-4 h-4" />
@@ -148,10 +149,10 @@ export function Navigation() {
                 Login
               </Link>
 
-              <Button asChild>
-                <Link href="/auth/signup" className="inline-flex items-center gap-2">
-                  <User className="w-4 h-4" />
-                  Create Free Account
+              <Button variant="outline" asChild className="bg-card max-sm:px-2 max-[370px]:hidden">
+                <Link href="/auth/signup">
+                  <span className="hidden sm:inline">Create Free Account</span>
+                  <span className="sm:hidden">Sign up</span>
                 </Link>
               </Button>
             </>

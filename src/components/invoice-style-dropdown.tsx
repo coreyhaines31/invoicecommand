@@ -10,7 +10,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Check, Palette, ChevronDown } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { useUpgradeTriggers } from '@/hooks/use-upgrade-triggers'
 import { useUserTier } from '@/hooks/use-user-tier'
 
@@ -59,22 +58,10 @@ export function InvoiceStyleDropdown() {
 
   return (
     <div className="flex items-center gap-2">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Palette className="w-4 h-4" />
-        <span>Style:</span>
-      </div>
-
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="gap-2 min-w-[120px] justify-between">
-            <div className="flex items-center gap-2">
-              <span>{currentStyle.name}</span>
-              {currentStyle.isDefault && (
-                <Badge variant="secondary" className="text-xs px-1.5 py-0">
-                  Default
-                </Badge>
-              )}
-            </div>
+          <Button variant="outline" className="h-10 bg-card">
+            <Palette /> <span className="sr-only">Style:</span> {currentStyle.name}
             <ChevronDown className="w-3 h-3" />
           </Button>
         </DropdownMenuTrigger>

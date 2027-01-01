@@ -1,7 +1,8 @@
-import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer'
+import { Document, Page, Text, View, StyleSheet, Image as PDFImage } from '@react-pdf/renderer'
 import type { InvoiceData } from '@/stores/invoice-store'
 import { formatDateOnly } from '@/lib/date-only'
 import { isInlineLogo } from '@/lib/logo'
+import { hasLineItemContent } from '@/lib/invoice-totals'
 
 interface InvoicePDFProps {
   invoice: InvoiceData
@@ -9,7 +10,7 @@ interface InvoicePDFProps {
 
 // Cool Money theme colors adapted for PDF
 const colors = {
-  primary: '#22C55E', // Emerald green from Cool Money theme
+  primary: '#15803D', // Darker green for legibility on white paper
   secondary: '#F1F5F9',
   text: '#0F172A',
   muted: '#64748B',
@@ -21,6 +22,7 @@ const colors = {
 const styles = StyleSheet.create({
   page: {
     flexDirection: 'column',
+    borderTop: `4pt solid ${colors.primary}`,
     backgroundColor: colors.background,
     padding: 40,
     fontFamily: 'Helvetica',
@@ -54,9 +56,10 @@ const styles = StyleSheet.create({
 
   totalAmount: {
     fontSize: 24,
+    lineHeight: 1.25,
     fontWeight: 'bold',
     color: colors.primary,
-    marginBottom: 4,
+    marginBottom: 8,
     textAlign: 'right',
   },
 
@@ -127,6 +130,8 @@ const styles = StyleSheet.create({
   // Line Items Table
   tableHeader: {
     flexDirection: 'row',
+    backgroundColor: colors.secondary,
+    paddingTop: 8,
     borderBottom: `2pt solid ${colors.border}`,
     paddingBottom: 8,
     marginBottom: 8,
@@ -291,9 +296,7 @@ export function InvoicePDF({ invoice: input }: InvoicePDFProps) {
   }
 
   // Filter out empty line items for PDF
-  const validItems = invoice.items.filter(
-    item => item.description?.trim() || item.quantity > 0 || item.price > 0
-  )
+  const validItems = invoice.items.filter(hasLineItemContent)
 
   return (
     <Document>
@@ -322,6 +325,9 @@ export function InvoicePDF({ invoice: input }: InvoicePDFProps) {
           {/* From */}
           <View style={styles.contactBlock}>
             <Text style={styles.contactLabel}>From</Text>
+            {invoice.senderLogo && (
+              <PDFImage source={invoice.senderLogo} style={{ maxWidth: 110, maxHeight: 55, objectFit: 'contain', marginBottom: 8 }} />
+            )}
             <Text style={styles.contactName}>
               {invoice.senderName || 'Your Business Name'}
             </Text>
@@ -475,7 +481,7 @@ export function InvoicePDF({ invoice: input }: InvoicePDFProps) {
           <View style={styles.signatureSection}>
             <Text style={styles.notesTitle}>Accepted</Text>
             {invoice.signatureData && (
-              <Image style={styles.signatureImage} source={invoice.signatureData} />
+              <PDFImage style={styles.signatureImage} source={invoice.signatureData} />
             )}
             <Text style={styles.signatureMeta}>
               Signed by {invoice.signerName || 'Recipient'} on {formatDate(invoice.signedAt)}

@@ -1,33 +1,28 @@
 'use client'
 
-import React, { memo, useCallback } from 'react'
+import React from 'react'
 import { useInvoiceStore } from '@/stores/invoice-store'
-import { usePDFDownload } from '@/hooks/use-pdf-download'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Separator } from '@/components/ui/separator'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { VoiceToggle } from '@/components/voice/voice-toggle'
 import { DocumentTypeToggle } from '@/components/document-type-toggle'
 import { useVoiceCommands } from '@/hooks/use-voice-commands'
-import { useInvoiceInitialization } from '@/hooks/use-invoice-initialization'
 import { useUpgradeTriggers } from '@/hooks/use-upgrade-triggers'
 import { useUserTier } from '@/hooks/use-user-tier'
 import { useUser } from '@/hooks/use-user'
 import { LogoUpload } from '@/components/logo-upload'
-import { Plus, Trash2, Download, Loader2, AlertCircle, Share2, Copy, Save, ArrowRight } from 'lucide-react'
+import { Plus, Trash2, Mic, Loader2, Share2, Save, ArrowRight } from 'lucide-react'
 import { PaymentSettings } from '@/components/payment/payment-settings'
 import { toast } from 'sonner'
 import { validateExpirationDate } from '@/lib/utils'
 import { ShareInvoiceDialog } from '@/components/dashboard/share-invoice-dialog'
 
-export function InvoiceForm() {
+export function InvoiceForm({ isGenerating }: { isGenerating: boolean }) {
   const invoice = useInvoiceStore()
-  const { isGenerating, error, downloadPDF, clearError } = usePDFDownload()
   const { processVoiceCommand } = useVoiceCommands()
   const { triggerUpgrade } = useUpgradeTriggers()
   const { isAnonymous, loading: sessionLoading } = useUserTier()
@@ -37,8 +32,9 @@ export function InvoiceForm() {
   const [shareDialogOpen, setShareDialogOpen] = React.useState(false)
   const [expirationDateError, setExpirationDateError] = React.useState<string | null>(null)
 
-  // Initialize invoice number based on user authentication status
-  useInvoiceInitialization()
+  const [voiceOpen, setVoiceOpen] = React.useState(false)
+  const [showSender, setShowSender] = React.useState(false)
+  const [showClient, setShowClient] = React.useState(false)
 
   const {
     // Data
@@ -57,9 +53,7 @@ export function InvoiceForm() {
     resetInvoice, updatePaymentSettings, updateEsignatureSettings, convertEstimateToInvoice
   } = invoice
 
-  const handlePDFDownload = async () => {
-    await downloadPDF(invoice)
-  }
+  const money = new Intl.NumberFormat('en-US', { style: 'currency', currency })
 
   const handleVoiceCommand = (transcript: string) => processVoiceCommand(transcript)
 
@@ -134,7 +128,7 @@ export function InvoiceForm() {
       } else {
         toast.error('Failed to convert estimate to invoice. Please try again.', { id: 'converting' })
       }
-    } catch (error) {
+    } catch {
       toast.error('An error occurred during conversion', { id: 'converting' })
     } finally {
       setIsConverting(false)
@@ -142,25 +136,25 @@ export function InvoiceForm() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Document Type Toggle */}
-      <DocumentTypeToggle />
-
-      {/* Voice Mode Toggle */}
-      <VoiceToggle
-        onVoiceCommand={handleVoiceCommand}
-        disabled={isGenerating}
-      />
+    <div className="space-y-4 [&_input[data-slot=input]]:h-10 [&_:focus]:scroll-mt-24 [&>[data-slot=card]]:gap-3 [&>[data-slot=card]]:py-5 max-sm:[&_[data-slot=card-content]]:px-4 max-sm:[&_[data-slot=card-header]]:px-4">
+      <div className="flex items-center justify-between gap-2 lg:h-16">
+        <DocumentTypeToggle />
+        <Button variant="ghost" aria-expanded={voiceOpen} onClick={() => setVoiceOpen(!voiceOpen)}>
+          <Mic /> Voice
+        </Button>
+      </div>
+      {voiceOpen && <VoiceToggle onVoiceCommand={handleVoiceCommand} disabled={isGenerating} />}
 
       {/* Sender Information */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-lg text-foreground">Your Information</CardTitle>
+        <CardHeader className="flex items-center justify-between">
+          <CardTitle className="text-lg text-foreground">From</CardTitle>
+          <Button size="sm" variant="ghost" aria-expanded={showSender} onClick={() => setShowSender(!showSender)}>
+            <Plus className={showSender ? 'rotate-45' : ''} /> Address, phone & logo
+          </Button>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            {/* Left side: All input fields in 3 rows */}
-            <div className="lg:col-span-3 space-y-4">
+          <div className="space-y-3">
               {/* Row 1: Business Name + Email */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -187,7 +181,7 @@ export function InvoiceForm() {
                 </div>
               </div>
 
-              {/* Row 2: Address + Phone */}
+            <div hidden={!showSender} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="senderAddress">Address</Label>
@@ -247,14 +241,7 @@ export function InvoiceForm() {
                   />
                 </div>
               </div>
-            </div>
-
-            {/* Right side: Logo upload (full height) */}
-            <div className="lg:col-span-1 flex flex-col">
-              <Label className="mb-2">Company Logo</Label>
-              <div className="flex-1">
-                <LogoUpload />
-              </div>
+              <LogoUpload />
             </div>
           </div>
         </CardContent>
@@ -262,8 +249,11 @@ export function InvoiceForm() {
 
       {/* Client Information */}
       <Card>
-        <CardHeader>
+        <CardHeader className="flex items-center justify-between">
           <CardTitle className="text-lg text-foreground">Bill To</CardTitle>
+          <Button size="sm" variant="ghost" aria-expanded={showClient} onClick={() => setShowClient(!showClient)}>
+            <Plus className={showClient ? 'rotate-45' : ''} /> Billing address
+          </Button>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -291,6 +281,7 @@ export function InvoiceForm() {
             </div>
           </div>
 
+          <div hidden={!showClient} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="clientAddress">Address</Label>
             <Input
@@ -334,6 +325,7 @@ export function InvoiceForm() {
                 inputMode="numeric"
               />
             </div>
+          </div>
           </div>
         </CardContent>
       </Card>
@@ -464,40 +456,13 @@ export function InvoiceForm() {
       {/* Line Items */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-lg text-foreground">Line Items</CardTitle>
-            <Button
-              onClick={addItem}
-              size="sm"
-              variant="outline"
-              className="flex items-center gap-2"
-            >
-              <Plus className="h-4 w-4" />
-              Add Item
-            </Button>
-          </div>
+          <CardTitle className="text-lg text-foreground">Line Items</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {items.map((item, index) => (
-            <div key={index} className="space-y-4 p-4 border border-border rounded-lg">
-              <div className="flex items-center justify-between">
-                <div className="text-sm font-medium text-muted-foreground">
-                  Item {index + 1}
-                </div>
-                {items.length > 1 && (
-                  <Button
-                    onClick={() => removeItem(index)}
-                    size="sm"
-                    variant="outline"
-                    className="text-destructive hover:text-destructive"
-                    aria-label={`Remove item ${index + 1}`}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
-
-              <div className="space-y-2">
+            <fieldset key={index} className="grid min-w-0 grid-cols-[1fr_1.2fr_auto] sm:grid-cols-[minmax(0,1fr)_5rem_6rem_auto] items-end gap-3 border-b pb-4">
+              <legend className="sr-only">Item {index + 1}</legend>
+              <div className="col-span-full space-y-2 sm:col-span-1">
                 <Label htmlFor={`item-description-${index}`}>Description</Label>
                 <Input
                   id={`item-description-${index}`}
@@ -507,7 +472,7 @@ export function InvoiceForm() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="contents">
                 <div className="space-y-2">
                   <Label htmlFor={`item-quantity-${index}`}>Quantity</Label>
                   <Input
@@ -516,20 +481,22 @@ export function InvoiceForm() {
                     min="0"
                     step="0.01"
                     value={item.quantity}
+                    onFocus={(event) => event.target.select()}
                     onChange={(e) => updateItem(index, 'quantity', parseFloat(e.target.value) || 0)}
-                    placeholder="1"
+                    placeholder="0"
                     inputMode="decimal"
                     autoComplete="off"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor={`item-price-${index}`}>Rate ($)</Label>
+                  <Label htmlFor={`item-price-${index}`}>Rate ({currency === 'USD' ? '$' : currency})</Label>
                   <Input
                     id={`item-price-${index}`}
                     type="number"
                     min="0"
                     step="0.01"
                     value={item.price}
+                    onFocus={(event) => event.target.select()}
                     onChange={(e) => updateItem(index, 'price', parseFloat(e.target.value) || 0)}
                     placeholder="0.00"
                     inputMode="decimal"
@@ -538,15 +505,35 @@ export function InvoiceForm() {
                 </div>
               </div>
 
-              <div className="text-right">
-                <div className="text-sm text-muted-foreground">
-                  Amount: <span className="font-mono font-semibold">
-                    ${((Number(item.quantity) || 0) * (Number(item.price) || 0)).toFixed(2)}
-                  </span>
-                </div>
+              <div className="flex h-10 items-center justify-end text-sm font-semibold tabular-nums">
+                {money.format(Number(item.quantity) * Number(item.price))}
+                {items.length > 1 && (
+                  <Button
+                    onClick={() => {
+                      removeItem(index)
+                      const next = Math.min(index, items.length - 2)
+                      requestAnimationFrame(() => document.getElementById(`item-description-${next}`)?.focus())
+                    }}
+                    size="icon"
+                    variant="ghost"
+                    className="text-muted-foreground hover:text-destructive"
+                    aria-label={`Remove item ${index + 1}`}
+                  >
+                    <Trash2 />
+                  </Button>
+                )}
               </div>
-            </div>
+            </fieldset>
           ))}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Button variant="outline" className="h-10" onClick={() => {
+              addItem()
+              requestAnimationFrame(() => document.getElementById(`item-description-${items.length}`)?.focus())
+            }}>
+              <Plus /> Add Item
+            </Button>
+            <span className="text-sm tabular-nums">Subtotal <strong>{money.format(invoice.subtotal)}</strong></span>
+          </div>
         </CardContent>
       </Card>
 
@@ -556,7 +543,7 @@ export function InvoiceForm() {
           <CardTitle className="text-lg text-foreground">Tax & Discount</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="taxRate">Tax Rate (%)</Label>
               <Input
@@ -566,6 +553,7 @@ export function InvoiceForm() {
                 max="100"
                 step="0.01"
                 value={taxRate}
+                onFocus={(event) => event.target.select()}
                 onChange={(e) => updateTax(parseFloat(e.target.value) || 0)}
                 placeholder="0.00"
                 inputMode="decimal"
@@ -581,6 +569,7 @@ export function InvoiceForm() {
                 max="100"
                 step="0.01"
                 value={discountRate}
+                onFocus={(event) => event.target.select()}
                 onChange={(e) => updateDiscount(parseFloat(e.target.value) || 0)}
                 placeholder="0.00"
                 inputMode="decimal"
@@ -631,24 +620,6 @@ export function InvoiceForm() {
         />
       )}
 
-      {/* Error Display */}
-      {error && (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription className="flex items-center justify-between">
-            <span>{error}</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={clearError}
-              className="h-auto p-1 hover:bg-transparent"
-            >
-              ×
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
-
       {/* Actions */}
       <ErrorBoundary>
         <div className="space-y-4">
@@ -677,23 +648,6 @@ export function InvoiceForm() {
               {isSaving ? 'Saving...' : `Save ${documentType === 'estimate' ? 'Estimate' : 'Invoice'}`}
             </Button>
 
-            <Button
-              onClick={handlePDFDownload}
-              disabled={isGenerating}
-              className="flex-1 bg-primary hover:bg-primary/90"
-            >
-              {isGenerating ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Generating PDF...
-                </>
-              ) : (
-                <>
-                  <Download className="mr-2 h-4 w-4" />
-                  Download PDF
-                </>
-              )}
-            </Button>
           </div>
 
           {/* Share Button (only show if invoice is saved) */}
@@ -716,15 +670,6 @@ export function InvoiceForm() {
           />
         </div>
 
-        {/* PDF Generation Info */}
-        <div className="text-center text-sm text-muted-foreground">
-          <p>
-            PDF will be generated with filename: <br />
-            <span className="font-mono text-xs">
-              {documentType === 'estimate' ? 'Estimate' : 'Invoice'}_{invoiceNumber}_{clientName || 'Client'}_{new Date().toISOString().split('T')[0]}.pdf
-            </span>
-          </p>
-        </div>
       </ErrorBoundary>
     </div>
   )

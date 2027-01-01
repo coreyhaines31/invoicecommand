@@ -2,14 +2,9 @@
 
 import { useEffect, type ReactNode } from 'react'
 import Link from 'next/link'
-import { InvoicePreview } from './invoice-preview'
-import { InvoiceForm } from './invoice-form'
-import { InvoiceStyleDropdown } from './invoice-style-dropdown'
+import { InvoiceWorkspace } from './invoice-workspace'
 import { Navigation } from './navigation'
 import { SiteFamilyLinks } from './site-family-links'
-import { Card } from '@/components/ui/card'
-import { Separator } from '@/components/ui/separator'
-import { Mic, FileDown, Zap, Shield } from 'lucide-react'
 import { useInvoiceInitialization } from '@/hooks/use-invoice-initialization'
 import { useInvoiceStore } from '@/stores/invoice-store'
 
@@ -32,91 +27,19 @@ export function InvoiceBuilder({ title, description, children }: InvoiceBuilderP
   }, [updateDocumentType])
 
   return (
-    <div className="container mx-auto p-4 min-h-screen">
+    <div className="mx-auto min-h-screen max-w-7xl px-3 py-4 sm:px-6">
       {/* Navigation Bar */}
       <Navigation />
 
-      {/* Header with SEO-optimized content */}
-      <header className="mb-8">
-        <div className="mb-4">
-          <h1 className="text-4xl font-bold text-foreground">
-            {title ?? 'Free Invoice Template Generator'}
-          </h1>
-        </div>
-        <div className="space-y-3">
-          <p className="text-muted-foreground text-lg">
-            {description ??
-              'Create professional invoices instantly with our free invoice builder. Perfect for freelancers, consultants, and small businesses.'}
-          </p>
-
-          <div className="flex flex-wrap gap-2 text-sm text-muted-foreground mb-6">
-            <span className="bg-primary/10 text-primary px-2 py-1 rounded inline-flex items-center gap-1">
-              <Mic className="w-3 h-3" />
-              AI Voice Commands
-            </span>
-            <span className="bg-primary/10 text-primary px-2 py-1 rounded inline-flex items-center gap-1">
-              <FileDown className="w-3 h-3" />
-              PDF Export
-            </span>
-            <span className="bg-primary/10 text-primary px-2 py-1 rounded inline-flex items-center gap-1">
-              <Zap className="w-3 h-3" />
-              Real-time Preview
-            </span>
-            <span className="bg-primary/10 text-primary px-2 py-1 rounded inline-flex items-center gap-1">
-              <Shield className="w-3 h-3" />
-              No Signup Needed
-            </span>
-          </div>
-        </div>
+      <header className="border-t pt-5 pb-3 sm:pt-6">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">
+          {title ?? 'Free invoice generator'}
+        </h1>
+        <p className="mt-1 text-sm text-foreground/80 sm:text-base">
+          {description ?? 'Fill in your details and download a PDF. No sign-up required.'}
+        </p>
       </header>
-
-      {/* Main Layout: Left Panel (Form) + Right Panel (Preview) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:h-[calc(100vh-120px)]">
-        {/* Left Panel - Invoice Form */}
-        <div className="order-1 lg:order-1">
-          <Card className="bg-card border-border shadow-lg lg:h-full">
-            <div className="p-6 lg:h-full lg:flex lg:flex-col">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-semibold text-foreground">
-                  Invoice Editor
-                </h2>
-                <div className="text-sm text-muted-foreground">
-                  Fill in details
-                </div>
-              </div>
-              <Separator className="mb-6" />
-
-              <div className="lg:flex-1 lg:overflow-auto lg:max-h-[calc(100vh-250px)]">
-                <InvoiceForm />
-              </div>
-            </div>
-          </Card>
-        </div>
-
-        {/* Right Panel - Invoice Preview */}
-        <div className="order-2 lg:order-2">
-          <Card className="lg:sticky lg:top-8 bg-card border-border shadow-lg">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-semibold text-foreground">
-                  Invoice Preview
-                </h2>
-                <div className="flex items-center gap-4">
-                  <InvoiceStyleDropdown />
-                  <div className="text-sm text-muted-foreground">
-                    Live Preview
-                  </div>
-                </div>
-              </div>
-              <Separator className="mb-6" />
-
-              <div className="max-h-[calc(100vh-220px)] lg:max-h-[calc(100vh-250px)] overflow-auto" data-exclude>
-                <InvoicePreview />
-              </div>
-            </div>
-          </Card>
-        </div>
-      </div>
+      <InvoiceWorkspace />
 
       {children ?? (
         <section className="mt-20 space-y-12">
